@@ -1,0 +1,7 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+saved_plan.json
+planner.db
+server.log

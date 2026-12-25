@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Фокус — умный планировщик</title>
+  <style>
+    :root {
+      --bg: #F5F7FB;
+      --surface: #FFFFFF;
+      --border: #E4E8F0;
+      --text: #111827;
+      --muted: #6B7280;
+      --blue: #2563EB;
+      --blue-hover: #1D4ED8;
+      --blue-soft: #EEF2FF;
+      --blue-text: #1E40AF;
+      --amber-soft: #FEF3C7;
+      --amber-text: #92400E;
+      --gray-pill: #F1F5F9;
+      --green: #15803D;
+      --danger-soft: #FEF2F2;
+      --danger-text: #991B1B;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Верхняя шапка */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      height: 58px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-pill {
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .nav-pill:hover:not(:disabled) {
+      background: var(--gray-pill);
+      color: var(--text);
+    }
+
+    .nav-pill.active {
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .nav-pill:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .date-label {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .back-link {
+      border: none;
+      background: transparent;
+      color: var(--blue);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    /* Общий контейнер */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 30px 24px 28px;
+    }
+
+    .hidden { display: none !important; }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .error-banner {
+      background: var(--danger-soft);
+      border: 1px solid #FECACA;
+      color: var(--danger-text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    /* Экран 1: Ввод дел */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .field-label span {
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      border: 1px solid #D1D5DB;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 14.5px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea {
+      min-height: 290px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .field-hint {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .right-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--blue);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 18px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #D1D5DB;
+      border-radius: 11px;
+      padding: 11px 18px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { background: #F9FAFB; }
+
+    .center-hint {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Экран 2: План на сегодня */
+    .time-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .time-bar-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--gray-pill);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .badges-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tag-focus {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--blue);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pill-gray {
+      background: var(--gray-pill);
+      color: #475569;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .focus-title {
+      margin: 0 0 6px;
+      font-size: 23px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .focus-why {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .first-step-box {
+      background: #F4F6FF;
+      border-radius: 12px;
+      padding: 15px 17px;
+      margin-bottom: 18px;
+    }
+
+    .first-step-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .ai-badge {
+      background: #E0E7FF;
+      color: var(--blue-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .first-step-text {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      color: var(--blue);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .link-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .focus-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .focus-actions .btn-primary {
+      width: auto;
+      padding: 11px 22px;
+    }
+
+    /* Карточка прогресса */
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .progress-head strong { font-weight: 600; }
+    .progress-head span { color: var(--muted); }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .bar-fill-green {
+      height: 100%;
+      background: var(--green);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-fill-blue {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+      transition: width 0.3s linear;
+    }
+
+    .progress-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Правая колонка: список задач */
+    .tasks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+
+    .tasks-header h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .tasks-header span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .task-list {
+      margin-top: 14px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .task-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 10px;
+      border-radius: 10px;
+      border-bottom: 1px solid #F1F5F9;
+      transition: background 0.12s;
+    }
+
+    .task-row:last-child { border-bottom: none; }
+    .task-row.is-focus { background: #F5F7FF; }
+
+    .task-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .task-name {
+      font-size: 14.5px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .task-name.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-focus {
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .tasks-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #F1F5F9;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #9CA3AF;
+      cursor: pointer;
+      font-size: 15px;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .del-btn:hover { background: #FEE2E2; color: #DC2626; }
+
+    /* Экран 3: Фокус-сессия */
+    .session-wrap {
+      max-width: 600px;
+      margin: 18px auto 0;
+      text-align: center;
+    }
+
+    .session-kicker {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    .session-title {
+      margin: 0 0 18px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .timer-digits {
+      font-size: 68px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-bar {
+      max-width: 440px;
+      margin: 0 auto 22px;
+      height: 6px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .session-controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .session-controls .btn-primary {
+      width: auto;
+      padding: 11px 24px;
+    }
+
+    .steps-card {
+      text-align: left;
+      margin-bottom: 22px;
+    }
+
+    .steps-card h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #F1F5F9;
+      cursor: pointer;
+    }
+
+    .step-row:last-child { border-bottom: none; padding-bottom: 4px; }
+
+    .step-label {
+      font-size: 14.5px;
+    }
+
+    .step-label.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .distraction-box {
+      text-align: left;
+    }
+
+    .distraction-status {
+      font-size: 12.5px;
+      color: var(--green);
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .input-grid, .plan-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Верхняя панель -->
+  <header class="topbar">
+    <div id="topbarLeft"></div>
+    <div id="topbarCenter" class="nav-center"></div>
+    <div id="topbarRight" class="date-label"></div>
+  </header>
+
+  <main class="container">
+    <div id="errorBanner" class="error-banner hidden"></div>
+
+    <!-- ЭКРАН 1: ВВОД ДЕЛ -->
+    <section id="screenInput" class="hidden">
+      <h1>Что нужно сделать?</h1>
+      <p class="subtitle">Выгрузи всё из головы как есть. Приоритеты и шаги приложение расставит само.</p>
+
+      <div class="input-grid">
+        <div class="card">
+          <label class="field-label" for="rawTasks">Список дел</label>
+          <textarea id="rawTasks" placeholder="Например:&#10;доделать лабу по бд&#10;ответить старосте про документы&#10;повторить билеты к зачёту по истории"></textarea>
+          <div class="field-hint">Можно в любом виде: по одному в строке или сплошным текстом.</div>
+        </div>
+
+        <div class="right-fields">
+          <div>
+            <label class="field-label" for="urgentInput">Что горит</label>
+            <input type="text" id="urgentInput" placeholder="Например: лаба по БД до завтра, староста ждёт ответ" />
+          </div>
+
+          <div>
+            <label class="field-label" for="importantInput">Что важно <span>· необязательно</span></label>
+            <input type="text" id="importantInput" placeholder="Например: зачёт по истории 23 декабря" />
+          </div>
+
+          <div>
+            <label class="field-label" for="hardInput">С чем тяжело начать <span>· необязательно</span></label>
+            <input type="text" id="hardInput" placeholder="Например: лаба по БД" />
+            <div class="field-hint">Для этого дела ИИ разобьёт путь на маленькие шаги.</div>
+          </div>
+
+          <div>
+            <button id="prioritizeBtn" class="btn-primary">Расставить приоритеты</button>
+            <div class="center-hint">Результат: одна задача в фокусе и короткий список остальных.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: ПЛАН НА СЕГОДНЯ / ВСЕ ЗАДАЧИ -->
+    <section id="screenPlan" class="hidden">
+      <div id="todayTabContent">
+        <h1>Фокус на сегодня</h1>
+        <p class="subtitle">Скажи, сколько у тебя времени, и приложение выберет одну задачу.</p>
+
+        <div class="time-bar">
+          <span class="time-bar-label">Сколько у тебя времени?</span>
+          <div class="segmented" id="timeBudgetGroup">
+            <button class="seg-btn" data-min="15">15 мин</button>
+            <button class="seg-btn active" data-min="30">30 мин</button>
+            <button class="seg-btn" data-min="60">1 час</button>
+            <button class="seg-btn" data-min="120">2 часа</button>
+          </div>
+        </div>
+
+        <div class="plan-grid">
+          <div class="left-stack">
+            <div class="card" id="focusCard"></div>
+
+            <div class="card">
+              <div class="progress-head">
+                <strong>Сегодня</strong>
+                <span id="focusTimeTotal">0 мин в фокусе</span>
+              </div>
+              <div class="bar-track">
+                <div id="todayProgressBar" class="bar-fill-green" style="width: 0%"></div>
+              </div>
+              <div id="todayProgressText" class="progress-sub">Сделано 0 из 0 задач</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tasks-header">
+              <h3>Задачи</h3>
+              <span id="tasksLeftLabel">0 осталось</span>
+            </div>
+
+            <label class="field-label" for="newTaskInput" style="font-size: 13.5px; margin-bottom: 6px;">Новая задача</label>
+            <input type="text" id="newTaskInput" placeholder="Например: сдать лабу до пятницы" />
+            <div class="field-hint" style="margin-bottom: 6px;">Срок и время приложение поймёт из текста.</div>
+
+            <div id="activeTasksList" class="task-list"></div>
+            <div id="doneTodayFooter" class="tasks-footer">Сделано сегодня · 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="allTasksTabContent" class="hidden">
+        <h1>Все задачи</h1>
+        <p class="subtitle">Полный список дел, который хранится на ноутбуке и открывается без интернета.</p>
+        <div class="card" id="allTasksList"></div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: ФОКУС-СЕССИЯ -->
+    <section id="screenSession" class="hidden">
+      <div class="session-wrap">
+        <div id="sessionKicker" class="session-kicker">ФОКУС-СЕССИЯ · 25 МИН</div>
+        <h2 id="sessionTitle" class="session-title"></h2>
+
+        <div id="timerDisplay" class="timer-digits">25:00</div>
+        <div class="session-bar">
+          <div id="sessionProgressFill" class="bar-fill-blue" style="width: 0%"></div>
+        </div>
+
+        <div class="session-controls">
+          <button id="pauseBtn" class="btn-primary">Пауза</button>
+          <button id="finishSessionBtn" class="btn-secondary">Завершить</button>
+        </div>
+
+        <div class="card steps-card">
+          <h3>Шаги</h3>
+          <div id="sessionStepsList"></div>
+        </div>
+
+        <div class="distraction-box">
+          <label class="field-label" for="distractionInput">Отвлекла мысль? Запиши, вернёшься к ней потом</label>
+          <input type="text" id="distractionInput" placeholder="Например: написать старосте" />
+          <div id="distractionStatus" class="distraction-status"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const appState = {
+      screen: "input",       // "input" | "plan" | "session"
+      planTab: "today",      // "today" | "all"
+      timeBudgetMin: 30,
+      data: null,
+      timerTotalSec: 25 * 60,
+      timerRemainingSec: 25 * 60,
+      timerPaused: false,
+      timerInterval: null,
+    };
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      if (!msg) {
+        el.textContent = "";
+        el.classList.add("hidden");
+      } else {
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      let res;
+      try {
+        res = await fetch(url, opts);
+      } catch (_networkErr) {
+        throw new Error("Локальный сервер программы не запущен. Открой start_planner.bat ещё раз.");
+      }
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload.error || "Ошибка запроса");
+      }
+      return payload;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function formatFocusTime(totalMinutes) {
+      if (totalMinutes < 60) return `${totalMinutes} мин в фокусе`;
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      return m > 0 ? `${h} ч ${m} мин в фокусе` : `${h} ч в фокусе`;
+    }
+
+    function getActiveTasks() {
+      return (appState.data?.tasks || []).filter((t) => !t.is_done);
+    }
+
+    function getFocusTask() {
+      const active = getActiveTasks();
+      if (!active.length) return null;
+      return active.find((t) => t.is_focus) || active[0];
+    }
+
+    function getSessionMinutes() {
+      return appState.timeBudgetMin === 15 ? 15 : 25;
+    }
+
+    function renderTopbar() {
+      const left = document.getElementById("topbarLeft");
+      const center = document.getElementById("topbarCenter");
+      const right = document.getElementById("topbarRight");
+      const hasTasks = (appState.data?.tasks || []).length > 0;
+      const hasFocus = Boolean(getFocusTask());
+
+      right.textContent = appState.data?.today_label || "";
+
+      if (appState.screen === "session") {
+        left.innerHTML = `<button class="back-link" id="backToTasksBtn">&lt; Назад к задачам</button>`;
+        center.innerHTML = "";
+        document.getElementById("backToTasksBtn").onclick = () => finishSession(false);
+        return;
+      }
+
+      left.innerHTML = `
+        <div class="brand" id="brandHomeBtn">
+          <div class="brand-icon"></div>
+          <span>Фокус</span>
+        </div>`;
+      document.getElementById("brandHomeBtn").onclick = () => {
+        appState.screen = hasTasks ? "plan" : "input";
+        appState.planTab = "today";
+        render();
+      };
+
+      if (appState.screen === "input") {
+        center.innerHTML = `
+          <button class="nav-pill active">1. Дела</button>
+          <span>›</span>
+          <button class="nav-pill" id="navToPlan" ${hasTasks ? "" : "disabled"}>2. План</button>
+          <span>›</span>
+          <button class="nav-pill" id="navToSession" ${hasFocus ? "" : "disabled"}>3. Фокус</button>
+        `;
+        if (hasTasks) {
+          document.getElementById("navToPlan").onclick = () => {
+            appState.screen = "plan";
+            appState.planTab = "today";
+            render();
+          };
+        }
+        if (hasFocus) {
+          document.getElementById("navToSession").onclick = startFocusSession;
+        }
+      } else {
+        center.innerHTML = `
+          <button class="nav-pill ${appState.planTab === "today" ? "active" : ""}" id="tabTodayBtn">Сегодня</button>
+          <button class="nav-pill ${appState.planTab === "all" ? "active" : ""}" id="tabAllBtn">Все задачи</button>
+          <button class="nav-pill" id="editListBtn">+ Изменить список</button>
+        `;
+        document.getElementById("tabTodayBtn").onclick = () => {
+          appState.planTab = "today";
+          render();
+        };
+        document.getElementById("tabAllBtn").onclick = () => {
+          appState.planTab = "all";
+          render();
+        };
+        document.getElementById("editListBtn").onclick = () => {
+          appState.screen = "input";
+          render();
+        };
+      }
+    }
+
+    function renderPlanScreen() {
+      const todayBox = document.getElementById("todayTabContent");
+      const allBox = document.getElementById("allTasksTabContent");
+      todayBox.classList.toggle("hidden", appState.planTab !== "today");
+      allBox.classList.toggle("hidden", appState.planTab !== "all");
+
+      const tasks = appState.data?.tasks || [];
+      const active = tasks.filter((t) => !t.is_done);
+      const focusTask = getFocusTask();
+      const stats = appState.data?.stats || { focus_minutes: 0, done_today: 0, total_today: 0 };
+
+      // Карточка фокуса
+      const focusCard = document.getElementById("focusCard");
+      if (!focusTask) {
+        focusCard.innerHTML = `
+          <h2 class="focus-title">Активных дел больше нет</h2>
+          <p class="focus-why">Можешь добавить новую задачу справа или нажать «+ Изменить список».</p>
+        `;
+      } else {
+        const firstStep = focusTask.steps && focusTask.steps[0]
+          ? focusTask.steps[0]
+          : { title: "Открой задание и сделай первый небольшой шаг.", minutes: 5 };
+        const sessionMin = getSessionMinutes();
+
+        focusCard.innerHTML = `
+          <div class="badges-row">
+            <span class="tag-focus">СЕЙЧАС В ФОКУСЕ</span>
+            <span class="pill-amber">Срок: ${escapeHtml(focusTask.deadline_label.toLowerCase())}</span>
+            <span class="pill-gray">около ${focusTask.estimated_minutes} мин</span>
+          </div>
+          <h2 class="focus-title">${escapeHtml(focusTask.title)}</h2>
+          <p class="focus-why">${escapeHtml(focusTask.why_selected || "Выбрана главной задачей по текущему приоритету.")}</p>
+
+          <div class="first-step-box">
+            <div class="first-step-head">
+              <span>Первый шаг · ${firstStep.minutes} мин</span>
+              <span class="ai-badge">ИИ</span>
+            </div>
+            <p class="first-step-text">${escapeHtml(firstStep.title)}</p>
+            <button class="link-btn" id="shrinkStepBtn">Всё равно тяжело? Сделать шаг ещё меньше</button>
+          </div>
+
+          <div class="focus-actions">
+            <button class="btn-primary" id="startFocusBtn">▶ Начать фокус · ${sessionMin} мин</button>
+            <button class="btn-secondary" id="nextTaskBtn" ${active.length < 2 ? "disabled" : ""}>Выбрать другую задачу</button>
+          </div>
+        `;
+
+        document.getElementById("startFocusBtn").onclick = startFocusSession;
+        document.getElementById("nextTaskBtn").onclick = async () => {
+          showError("");
+          appState.data = await api("/api/focus/next", "POST");
+          render();
+        };
+        document.getElementById("shrinkStepBtn").onclick = async (e) => {
+          const btn = e.target;
+          btn.disabled = true;
+          btn.textContent = "Подбираем шаг поменьше...";
+          showError("");
+          try {
+            appState.data = await api(`/api/tasks/${focusTask.id}/shrink-step`, "POST");
+            render();
+          } catch (err) {
+            showError(err.message);
+            btn.disabled = false;
+            btn.textContent = "Всё равно тяжело? Сделать шаг ещё меньше";
+          }
+        };
+      }
+
+      // Прогресс за сегодня
+      document.getElementById("focusTimeTotal").textContent = formatFocusTime(stats.focus_minutes);
+      const pct = stats.total_today > 0 ? Math.round((stats.done_today / stats.total_today) * 100) : 0;
+      document.getElementById("todayProgressBar").style.width = `${pct}%`;
+      document.getElementById("todayProgressText").textContent = `Сделано ${stats.done_today} из ${stats.total_today} задач`;
+
+      // Правый список задач
+      document.getElementById("tasksLeftLabel").textContent = `${active.length} осталось`;
+      document.getElementById("doneTodayFooter").textContent = `Сделано сегодня · ${stats.done_today}`;
+
+      const activeListEl = document.getElementById("activeTasksList");
+      if (!active.length) {
+        activeListEl.innerHTML = `<div class="field-hint" style="padding: 16px 0;">Список активных задач пуст.</div>`;
+      } else {
+        activeListEl.innerHTML = active.map((t) => {
+          const isFocus = focusTask && t.id === focusTask.id;
+          const isUrgent = ["сегодня", "завтра"].includes(t.deadline_label.toLowerCase());
+          return `
+            <div class="task-row ${isFocus ? "is-focus" : ""}">
+              <input type="checkbox" class="task-check" data-toggle="${t.id}" />
+              <div class="task-body" data-focus="${t.id}">
+                <div class="task-name">${escapeHtml(t.title)}</div>
+                <div class="task-meta">
+                  <span class="${isUrgent ? "pill-amber" : "pill-gray"}">${escapeHtml(t.deadline_label)}</span>
+                  <span>${t.estimated_minutes} мин</span>
+                  ${isFocus ? `<span class="meta-focus">В фокусе</span>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        activeListEl.querySelectorAll("[data-toggle]").forEach((cb) => {
+          cb.onchange = async () => {
+            appState.data = await api(`/api/tasks/${cb.dataset.toggle}/toggle`, "POST");
+            render();
+          };
+        });
+        activeListEl.querySelectorAll("[data-focus]").forEach((el) => {
+          el.onclick = async () => {
+            appState.data = await api(`/api/tasks/${el.dataset.focus}/focus`, "POST");
+            render();
+          };
+        });
+      }
+
+      // Вкладка "Все задачи"
+      const allEl = document.getElementById("allTasksList");
+      if (!tasks.length) {
+        allEl.innerHTML = `<div class="field-hint">Пока нет сохранённых задач.</div>`;
+      } else {
+        allEl.innerHTML = tasks.map((t) => `
+          <div class="task-row">
+            <input type="checkbox" class="task-check" data-all-toggle="${t.id}" ${t.is_done ? "checked" : ""} />
+            <div class="task-body">
+              <div class="task-name ${t.is_done ? "done" : ""}">${escapeHtml(t.title)}</div>
+              <div class="task-meta">
+                <span class="pill-gray">${escapeHtml(t.deadline_label)}</span>
+                <span>${t.estimated_minutes} мин</span>
+              </div>
+            </div>
+            <button class="del-btn" title="Удалить" data-del="${t.id}">×</button>
+          </div>
+        `).join("");
+
+        allEl.querySelectorAll("[data-all-toggle]").forEach((cb) => {
+          cb.onchange = async () => {
+            appState.data = await api(`/api/tasks/${cb.dataset.allToggle}/toggle`, "POST");
+            render();
+          };
+        });
+        allEl.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.onclick = async () => {
+            appState.data = await api(`/api/tasks/${btn.dataset.del}/delete`, "POST");
+            render();
+          };
+        });
+      }
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(appState.timerRemainingSec / 60)).padStart(2, "0");
+      const s = String(appState.timerRemainingSec % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+      const elapsed = appState.timerTotalSec - appState.timerRemainingSec;
+      const pct = appState.timerTotalSec > 0 ? Math.min(100, (elapsed / appState.timerTotalSec) * 100) : 0;
+      document.getElementById("sessionProgressFill").style.width = `${pct}%`;
+      document.getElementById("pauseBtn").textContent = appState.timerPaused ? "Продолжить" : "Пауза";
+    }
+
+    function startFocusSession() {
+      const focusTask = getFocusTask();
+      if (!focusTask) return;
+      const mins = getSessionMinutes();
+      appState.screen = "session";
+      appState.timerTotalSec = mins * 60;
+      appState.timerRemainingSec = mins * 60;
+      appState.timerPaused = false;
+      clearInterval(appState.timerInterval);
+      appState.timerInterval = setInterval(() => {
+        if (!appState.timerPaused && appState.timerRemainingSec > 0) {
+          appState.timerRemainingSec -= 1;
+          updateTimerUI();
+          if (appState.timerRemainingSec === 0) {
+            finishSession(true);
+          }
+        }
+      }, 1000);
+      render();
+    }
+
+    async function finishSession(saveElapsed = true) {
+      clearInterval(appState.timerInterval);
+      appState.timerInterval = null;
+      if (saveElapsed) {
+        const workedSeconds = appState.timerTotalSec - appState.timerRemainingSec;
+        const workedMinutes = workedSeconds >= 30 ? Math.max(1, Math.round(workedSeconds / 60)) : 0;
+        if (workedMinutes > 0) {
+          appState.data = await api("/api/focus/complete", "POST", { minutes: workedMinutes });
+        }
+      }
+      appState.screen = "plan";
+      appState.planTab = "today";
+      render();
+    }
+
+    function renderSessionScreen() {
+      const focusTask = getFocusTask();
+      if (!focusTask) {
+        appState.screen = "plan";
+        render();
+        return;
+      }
+
+      document.getElementById("sessionKicker").textContent = `ФОКУС-СЕССИЯ · ${Math.round(appState.timerTotalSec / 60)} МИН`;
+      document.getElementById("sessionTitle").textContent = focusTask.title;
+      updateTimerUI();
+
+      const stepsEl = document.getElementById("sessionStepsList");
+      const steps = focusTask.steps || [];
+      if (!steps.length) {
+        stepsEl.innerHTML = `<div class="field-hint">Для этой задачи шаги не заданы.</div>`;
+      } else {
+        stepsEl.innerHTML = steps.map((st, idx) => `
+          <label class="step-row">
+            <input type="checkbox" class="task-check" data-step="${idx}" ${st.done ? "checked" : ""} />
+            <span class="step-label ${st.done ? "done" : ""}">${escapeHtml(st.title)} · ${st.minutes} мин</span>
+          </label>
+        `).join("");
+
+        stepsEl.querySelectorAll("[data-step]").forEach((cb) => {
+          cb.onchange = async () => {
+            appState.data = await api(
+              `/api/tasks/${focusTask.id}/steps/${cb.dataset.step}/toggle`,
+              "POST"
+            );
+            renderSessionScreen();
+          };
+        });
+      }
+    }
+
+    function render() {
+      renderTopbar();
+      document.getElementById("screenInput").classList.toggle("hidden", appState.screen !== "input");
+      document.getElementById("screenPlan").classList.toggle("hidden", appState.screen !== "plan");
+      document.getElementById("screenSession").classList.toggle("hidden", appState.screen !== "session");
+
+      if (appState.screen === "plan") renderPlanScreen();
+      if (appState.screen === "session") renderSessionScreen();
+    }
+
+    // Обработчики событий
+    document.getElementById("prioritizeBtn").onclick = async () => {
+      const btn = document.getElementById("prioritizeBtn");
+      const raw_tasks = document.getElementById("rawTasks").value;
+      const urgent_text = document.getElementById("urgentInput").value;
+      const important_text = document.getElementById("importantInput").value;
+      const hard_text = document.getElementById("hardInput").value;
+
+      showError("");
+      btn.disabled = true;
+      btn.textContent = "Расставляем приоритеты...";
+      try {
+        appState.data = await api("/api/prioritize", "POST", {
+          raw_tasks, urgent_text, important_text, hard_text,
+        });
+        appState.screen = "plan";
+        appState.planTab = "today";
+        render();
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Расставить приоритеты";
+      }
+    };
+
+    document.getElementById("timeBudgetGroup").querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        document.getElementById("timeBudgetGroup").querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        appState.timeBudgetMin = Number(btn.dataset.min);
+        appState.data = await api("/api/focus/pick-time", "POST", { minutes: appState.timeBudgetMin });
+        render();
+      };
+    });
+
+    document.getElementById("newTaskInput").addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter") return;
+      const input = e.target;
+      const text = input.value.trim();
+      if (!text) return;
+      input.disabled = true;
+      showError("");
+      try {
+        appState.data = await api("/api/tasks", "POST", { text });
+        input.value = "";
+        render();
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        input.disabled = false;
+        input.focus();
+      }
+    });
+
+    document.getElementById("pauseBtn").onclick = () => {
+      appState.timerPaused = !appState.timerPaused;
+      updateTimerUI();
+    };
+
+    document.getElementById("finishSessionBtn").onclick = () => finishSession(true);
+
+    document.getElementById("distractionInput").addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter") return;
+      const input = e.target;
+      const text = input.value.trim();
+      if (!text) return;
+      input.disabled = true;
+      try {
+        appState.data = await api("/api/tasks", "POST", { text });
+        input.value = "";
+        const st = document.getElementById("distractionStatus");
+        st.textContent = "Записано в список дел";
+        setTimeout(() => { st.textContent = ""; }, 2500);
+      } finally {
+        input.disabled = false;
+        input.focus();
+      }
+    });
+
+    // Первая загрузка из локальной SQLite-базы
+    (async function init() {
+      try {
+        appState.data = await api("/api/state");
+        const draft = appState.data.draft || {};
+        document.getElementById("rawTasks").value = draft.raw_tasks || "";
+        document.getElementById("urgentInput").value = draft.urgent_text || "";
+        document.getElementById("importantInput").value = draft.important_text || "";
+        document.getElementById("hardInput").value = draft.hard_text || "";
+
+        appState.screen = (appState.data.tasks || []).length > 0 ? "plan" : "input";
+        render();
+      } catch (err) {
+        showError("Не удалось загрузить данные приложения.");
+      }
+    })();
+  </script>
+</body>
+</html>
